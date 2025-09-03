@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>Huấn luyện mô hình</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Huấn luyện mô hình</h1>
+            <p class="lead">Chạy huấn luyện, theo dõi tiến trình và lưu checkpoints.</p>
+        </header>
+
+        <section class="card">
+            <div class="form-row">
+                <div style="grid-column:1 / -1">Đường dẫn dataset: <strong id="fixed-dataset">dataset_split/ (mặc định
+                        trong code)</strong></div>
+                <label>Số epoch</label>
+                <input type="number" id="epochs" value="5" />
+                <label>Batch size</label>
+                <input type="number" id="batch_size" value="8" />
+                <label>Optimize (MFWOA)</label>
+                <select id="optimize">
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                </select>
+                <label>Generations</label>
+                <input type="number" id="generations" value="12" />
+                <label>Population (pop)</label>
+                <input type="number" id="pop" value="24" />
+                <button id="startBtn" class="btn">Bắt đầu huấn luyện</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h3>Tiến trình</h3>
+                <div id="run-indicator"></div>
+            </div>
+            <div class="progress-outer">
+                <div id="bar" class="progress-bar"><span class="percent-text">0%</span></div>
+            </div>
+            <p id="status">Chưa bắt đầu</p>
+            <pre id="log" class="log"></pre>
+            <div id="final-metrics" style="margin-top:12px; display:none">
+                <h4>Kết quả cuối</h4>
+                <ul id="metrics-list"></ul>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        async function pollStatus() {
+            try {
+                const res = await fetch('/train/status');
+                const j = await res.json();
+                const p = Math.round((j.progress || 0) * 100);
+                const bar = document.getElementById('bar');
+                bar.style.width = p + '%';
+                const pct = bar.querySelector('.percent-text'); if (pct) pct.innerText = p + '%';
+                document.getElementById('status').innerText = `Epoch: ${j.epoch} · ${j.message}`;
+                const log = document.getElementById('log');
+                log.innerText = `Running: ${j.running} | Epoch: ${j.epoch} | Progress: ${p}%\n${j.message || ''}`;
+                // show spinner
+                const ri = document.getElementById('run-indicator');
+                ri.innerHTML = j.running ? '<span class="spinner" title="Đang chạy"></span><span style="color:var(--muted)">Đang chạy</span>' : '';
+                if (j.running) { setTimeout(pollStatus, 800); } else {
+                    // khi kết thúc, nếu có metrics, hiển thị
+                    if (j.metrics || j.summary_metrics) {
+                        const m = j.metrics || j.summary_metrics;
+                        const box = document.getElementById('final-metrics');
+                        const list = document.getElementById('metrics-list');
+                        list.innerHTML = '';
+                        if (j.metrics) {
+                            for (const [k, v] of Object.entries(m)) {
+                                const li = document.createElement('li'); li.innerText = `${k}: ${v}`; list.appendChild(li);
+                            }
+                        } else {
+                            // summary_metrics có thể là object per-task
+                            for (const [task, info] of Object.entries(m)) {
+                                const li = document.createElement('li'); li.innerText = `${task}: best_val_dice=${info.best_val_dice} full_epochs=${info.full_epochs}`; list.appendChild(li);
+                            }
+                        }
+                        box.style.display = 'block';
+                    }
+                    if (p < 100) setTimeout(pollStatus, 2000);
+                }
+            } catch (e) { console.error(e); setTimeout(pollStatus, 2000); }
+        }
+
+        document.getElementById('startBtn').onclick = async function () {
+            const epochs = document.getElementById('epochs').value;
+            const batch = document.getElementById('batch_size').value;
+            const optimize = document.getElementById('optimize').value;
+            const generations = document.getElementById('generations').value;
+            const pop = document.getElementById('pop').value;
+            document.getElementById('log').innerText = 'Khởi tạo...';
+            const body = `epochs=${encodeURIComponent(epochs)}&batch_size=${encodeURIComponent(batch)}&optimize=${encodeURIComponent(optimize)}&generations=${encodeURIComponent(generations)}&pop=${encodeURIComponent(pop)}`;
+            const res = await fetch('/train', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+            const j = await res.json();
+            if (j.status === 'started') {
+                pollStatus();
+            } else { alert('Không thể bắt đầu: ' + JSON.stringify(j)); }
+        }
+    </script>
+</body>
+
+</html>

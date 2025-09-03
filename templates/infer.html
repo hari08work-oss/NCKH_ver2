@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>Suy luận ảnh</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Suy luận (Upload ảnh)</h1>
+            <p class="lead">Tải ảnh X-quang/CT để dự đoán vùng nghi ngờ và chẩn đoán sơ bộ.</p>
+        </header>
+
+        <section class="card">
+            <form id="f" method="post" action="/predict" enctype="multipart/form-data">
+                <input type="file" name="file" accept="image/*" />
+                <div style="margin:8px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                    <label>Threshold <input type="number" step="0.01" name="threshold" value="0.55"
+                            style="width:90px" /></label>
+                    <label>Min area <input type="number" name="min_area" value="64" style="width:90px" /></label>
+                    <label>NMS IOU <input type="number" step="0.01" name="nms_iou" value="0.25"
+                            style="width:90px" /></label>
+                    <label>Top-K <input type="number" name="top_k" value="3" style="width:70px" /></label>
+                    <label>Use ROI <input type="checkbox" name="use_roi" checked /></label>
+                </div>
+                <input type="hidden" name="format" value="json" />
+                <button type="submit" class="btn">Suy luận</button>
+            </form>
+        </section>
+
+        <section class="card split">
+            <div class="left">
+                <div class="card-header">
+                    <h3>Ảnh được làm sáng (MFWOA)</h3>
+                </div>
+                <img id="bright" class="preview" />
+            </div>
+            <div class="right">
+                <div class="card-header">
+                    <h3>Ảnh khoanh vùng (phát hiện)</h3>
+                </div>
+                <img id="overlay" class="preview" />
+                <div id="meta" class="meta-list">Chưa có kết quả</div>
+            </div>
+        </section>
+    </div>
+    <script>
+        async function drawImageWithBoxes(imgSrc, detections) {
+            return new Promise((res, rej) => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.getElementById('canvas');
+                    c.width = img.width; c.height = img.height;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = 'red';
+                    ctx.font = '18px Arial';
+                    detections.forEach((d, i) => {
+                        ctx.strokeRect(d.x, d.y, d.w, d.h);
+                        ctx.fillStyle = 'red'; ctx.fillText(`${i + 1}`, d.x + 4, d.y + 18);
+                    });
+                    res();
+                };
+                img.onerror = rej;
+                img.src = imgSrc;
+            });
+        }
+
+        document.getElementById('f').onsubmit = async function (e) {
+            e.preventDefault();
+            const fd = new FormData(this);
+            const res = await fetch('/predict', { method: 'POST', body: fd });
+            const data = await res.json();
+            // hiển thị thời gian + dice
+            document.getElementById('meta').innerHTML = `Time: ${data.infer_time}s<br/>Dice est: ${data.est_dice}`;
+            // hiển thị ảnh bright và overlay
+            if (data.bright_png_b64) {
+                document.getElementById('bright').src = 'data:image/png;base64,' + data.bright_png_b64;
+            }
+            if (data.overlay_png_b64) {
+                document.getElementById('overlay').src = 'data:image/png;base64,' + data.overlay_png_b64;
+            }
+            // danh sách chẩn đoán
+            const diag = data.diagnoses || [];
+            const diagHtml = diag.map(d => `<li>${d.label} (prob: ${Math.round(d.prob * 100)}%)</li>`).join('');
+            document.getElementById('meta').innerHTML += `<ul>${diagHtml}</ul>`;
+        }
+    </script>
+</body>
+
+</html>

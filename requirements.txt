@@ -1,0 +1,10 @@
+flask
+torch
+torchvision
+numpy
+opencv-python
+scikit-image
+albumentations
+simpleitk
+pytest
+requests

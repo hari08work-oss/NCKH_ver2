@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Trang chủ — MFWOA + Transformer (Phân đoạn ảnh y khoa)</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description"
+        content="Demo MFWOA tối ưu siêu tham số cho mô hình Transformer phân đoạn ảnh X-quang/CT" />
+    <style>
+        /* nhỏ: làm hero nổi bật hơn */
+        .hero {
+            padding: 28px 24px;
+            border-radius: 12px;
+            background: linear-gradient(90deg, rgba(14, 165, 163, 0.06), rgba(124, 58, 237, 0.04));
+            margin-bottom: 16px
+        }
+
+        .feature-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .feature {
+            flex: 1 1 220px;
+            padding: 12px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #fff, #fbfbff);
+            border: 1px solid rgba(15, 23, 42, 0.03)
+        }
+
+        .quicklist li {
+            margin: 6px 0
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>MFWOA tối ưu tiền xử lý ảnh — Phân đoạn ảnh y khoa</h1>
+            <p class="lead">Giao diện demo: sử dụng MFWOA để tìm các tham số TIỀN XỬ LÝ và HẬU XỬ LÝ ảnh (brightness,
+                contrast, CLAHE, denoise, threshold, NMS...) nhằm cải thiện kết quả phân đoạn; mô hình được huấn luyện
+                thông thường, MFWOA giúp tối ưu pipeline ảnh.</p>
+        </header>
+
+        <section class="card hero">
+            <h2>Mục đích hệ thống</h2>
+            <p>Hệ thống này minh họa quy trình dùng MFWOA (Multi-Factor Whale Optimization Algorithm) để tự động tìm các
+                siêu tham số tốt nhất cho bài toán phân đoạn ảnh y khoa (X‑ray / CT). Kết quả giúp cải thiện chỉ số
+                Dice/IoU và giảm nhiễu khi suy luận.</p>
+        </section>
+
+        <section class="card">
+            <h3>Ý tưởng chính (tóm tắt)</h3>
+            <div class="feature-grid">
+                <div class="feature">
+                    <strong>Tiền xử lý ảnh</strong>
+                    <p>Chuẩn hoá, CLAHE / histogram, augmentation (flip, rotate, scale) và tùy chỉnh cường độ làm sáng —
+                        những bước này có thể là tham số trong search space.</p>
+                </div>
+                <div class="feature">
+                    <strong>Mô hình</strong>
+                    <p>UNet / ViT‑UNet / Transformer-based segmentation: nhận ảnh và trả mask nhị phân (vùng nghi ngờ).
+                    </p>
+                </div>
+                <div class="feature">
+                    <strong>MFWOA</strong>
+                    <p>Tập trung tối ưu các tham số tiền xử lý và hậu xử lý ảnh (ví dụ: brightness, contrast, CLAHE,
+                        denoise, blur, threshold, min_area, NMS). Mỗi cá thể trong quần thể là một pipeline ảnh; MFWOA
+                        thử các pipeline này, đánh giá kết quả phân đoạn (Dice/IoU) trên validation và chọn pipeline tốt
+                        nhất.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3>Quy trình hoạt động</h3>
+            <ol class="quicklist">
+                <li>Chuẩn bị dataset (ảnh + ground-truth mask) — đặt vào thư mục <code>dataset_split</code>.</li>
+                <li>Định nghĩa search space (tập trung tham số tiền xử lý ảnh + các tham số hậu xử lý inference).</li>
+                <li>MFWOA sinh các cấu hình pipeline ảnh; với mỗi cấu hình, hệ thống áp dụng pipeline đó lên tập
+                    validation
+                    (hoặc chạy huấn luyện ngắn nếu cần) để đánh giá Dice/IoU.</li>
+                <li>MFWOA chọn pipeline tốt nhất → áp dụng pipeline đó cho huấn luyện/triển khai mô hình hoặc dùng trực
+                    tiếp cho suy luận.</li>
+                <li>Xuất mô hình và phục vụ qua API Flask để suy luận (upload ảnh → trả mask + detections + chẩn đoán sơ
+                    bộ).</li>
+            </ol>
+        </section>
+
+        <section class="card split">
+            <div class="left">
+                <div class="card-header">
+                    <h3>Nút nhanh</h3>
+                </div>
+                <ul class="nav">
+                    <li><a class="btn-link" href="/train">Bắt đầu huấn luyện</a></li>
+                    <li><a class="btn-link" href="/infer">Suy luận ảnh (Upload)</a></li>
+                    <li><a class="btn-link" href="/train/status">Xem trạng thái train (JSON)</a></li>
+                </ul>
+            </div>
+            <div class="right">
+                <div class="card-header">
+                    <h3>Lưu ý vận hành</h3>
+                </div>
+                <ul>
+                    <li>Sử dụng môi trường Python với <code>scikit-image</code> và <code>opencv-python</code> để kích
+                        hoạt những bước hậu xử lý mạnh hơn.</li>
+                    <li>MFWOA chạy nhiều cấu hình: cần GPU (tốt nhất) hoặc giảm kích thước/epochs để chạy demo nhanh.
+                    </li>
+                    <li>Đảm bảo không commit dữ liệu nhạy cảm; loại bỏ tags trong DICOM khi debug.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3>Muốn tôi làm gì tiếp theo?</h3>
+            <p>Ví dụ bạn có thể yêu cầu:</p>
+            <ul>
+                <li>Thêm tutorial chi tiết để chuẩn bị dataset và ground-truth.</li>
+                <li>Tích hợp một mô-đun lung-seg cải thiện ROI trước suy luận.</li>
+                <li>Thêm script để chạy MFWOA offline và xuất báo cáo kết quả.</li>
+            </ul>
+        </section>
+
+        <footer style="margin-top:18px; font-size:0.9rem; color:var(--muted)">
+            <p>Phiên bản demo — mục tiêu: minh hoạ quy trình MFWOA → Transformer cho phân đoạn ảnh y khoa. Các kết quả
+                chẩn đoán chỉ mang tính minh hoạ.</p>
+        </footer>
+    </div>
+</body>
+
+</html>

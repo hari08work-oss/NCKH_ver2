@@ -1,0 +1,53 @@
+{
+  "test": {
+    "pre_brightness": 0.17555187257473864,
+    "pre_contrast": 1.1101320721096781,
+    "pre_gamma": 0.9257343302826213,
+    "pre_clahe": 0,
+    "pre_clahe_clip": 2.6571763331365768,
+    "pre_clahe_tile": 16,
+    "pre_denoise": 1,
+    "pre_blur_sigma": 0.026870227888732556,
+    "pre_sharpen": 0.30206211058221666,
+    "infer_threshold": 0.42377300974849497,
+    "infer_min_area": 30,
+    "infer_nms_iou": 0.0527856986624554,
+    "infer_top_k": 1,
+    "infer_use_roi": 1,
+    "batch_size": 7
+  },
+  "train": {
+    "pre_brightness": -0.24012047661033692,
+    "pre_contrast": 0.7087674458457373,
+    "pre_gamma": 1.5645753561507116,
+    "pre_clahe": 1,
+    "pre_clahe_clip": 4.812949640485936,
+    "pre_clahe_tile": 16,
+    "pre_denoise": 0,
+    "pre_blur_sigma": 1.398535448909381,
+    "pre_sharpen": 0.022805086328361646,
+    "infer_threshold": 0.150055161667104,
+    "infer_min_area": 217,
+    "infer_nms_iou": 0.4629287962784485,
+    "infer_top_k": 6,
+    "infer_use_roi": 1,
+    "batch_size": 7
+  },
+  "val": {
+    "pre_brightness": -0.1437797792171417,
+    "pre_contrast": 0.9456959211385046,
+    "pre_gamma": 1.01186278194839,
+    "pre_clahe": 1,
+    "pre_clahe_clip": 4.539175906466848,
+    "pre_clahe_tile": 16,
+    "pre_denoise": 0,
+    "pre_blur_sigma": 0.9242807374802795,
+    "pre_sharpen": 0.3790282303910991,
+    "infer_threshold": 0.3921244451959105,
+    "infer_min_area": 121,
+    "infer_nms_iou": 0.13502375461673527,
+    "infer_top_k": 3,
+    "infer_use_roi": 0,
+    "batch_size": 7
+  }
+}
